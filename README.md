@@ -2,7 +2,7 @@
 
 ## Overview
 
-Returns live readings, consumption summaries and Pro reports for authorized meters. Queries Telemetry and Billing over gRPC and delegates account authorization to IAM.
+Returns live readings, consumption summaries and Pro reports for authorized meters. Queries Telemetry and Payments over gRPC and delegates account authorization to IAM.
 
 **Stack**  .NET 10, PostgreSQL, Redis, gRPC.
 

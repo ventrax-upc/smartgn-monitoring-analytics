@@ -18,7 +18,7 @@ From the repository root:
 - Build the Docker image: docker build -t smartgn-monitoring-analytics .
 - Run the test suite: ./scripts/test.ps1 or dotnet test Smartgn.Monitoring.slnx.
 
-The Compose stack starts only this service, its PostgreSQL database and Redis. It does not start or connect IAM, Telemetry, Billing or the Gateway. Protected analytics requests that call those dependencies require their later integrated configuration.
+The Compose stack starts only this service, its PostgreSQL database and Redis. It does not start or connect IAM, Telemetry, Payments or the Gateway. Protected analytics requests that call those dependencies require their later integrated configuration.
 
 The container listens on port 8084. The local preparation script creates ignored .env values without replacing existing settings. PostgreSQL data is stored in the monitoring-postgres-data Docker volume.
 
@@ -38,7 +38,7 @@ ASP.NET Core environment variables use double underscores for nested configurati
 | Integration:InternalServiceToken | INTERNAL_SERVICE_TOKEN | Empty for local development |
 | Integration:IamBaseUrl | IAM_BASE_URL | http://localhost:8080 |
 | GrpcServers:Telemetry | TELEMETRY_GRPC_URL | http://localhost:9084 |
-| GrpcServers:Billing | BILLING_GRPC_URL | http://localhost:9083 |
+| GrpcServers:Payments | PAYMENTS_GRPC_URL | http://localhost:9083 |
 | TelemetryMetrics:* | — | totalVolumeM3, pressureKpa, gasDetected, valveOpen |
 | Tariff:PricePerM3, Tariff:Currency | — | 2.50, PEN |
 | Database:MigrateOnStartup | — | Enabled in Development |

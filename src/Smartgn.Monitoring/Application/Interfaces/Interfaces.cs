@@ -25,7 +25,7 @@ public interface ITelemetryGrpcClient
 }
 
 // Puerto para conectarse al microservicio Payments & Billing vía gRPC
-public interface IBillingGrpcClient
+public interface IPaymentsGrpcClient
 {
     Task<bool> HasProEntitlementAsync(Guid accountId, CancellationToken ct = default);
 }

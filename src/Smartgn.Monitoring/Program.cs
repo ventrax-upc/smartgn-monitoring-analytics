@@ -2,7 +2,7 @@ using Com.Ventrax.Monitoring.Application.Interfaces;
 using Com.Ventrax.Monitoring.Application.Services;
 using Com.Ventrax.Monitoring.Infrastructure.Caching;
 using Com.Ventrax.Monitoring.Infrastructure.Clients;
-using Com.Ventrax.Monitoring.Infrastructure.Clients.Billing;
+using Com.Ventrax.Monitoring.Infrastructure.Clients.Payments;
 using Com.Ventrax.Monitoring.Infrastructure.Clients.Telemetry;
 using Com.Ventrax.Monitoring.Infrastructure.OpenApi;
 using Com.Ventrax.Monitoring.Infrastructure.Persistence;
@@ -46,7 +46,7 @@ builder.Services.AddGrpcClient<TelemetryQueryService.TelemetryQueryServiceClient
 
 builder.Services.AddGrpcClient<SubscriptionEntitlementService.SubscriptionEntitlementServiceClient>(o =>
 {
-    o.Address = new Uri(builder.Configuration["GrpcServers:Billing"] ?? "http://localhost:9083");
+    o.Address = new Uri(builder.Configuration["GrpcServers:Payments"] ?? "http://localhost:9083");
 });
 
 builder.Services.AddHttpClient<IMeterAuthorizationClient, IamMeterAuthorizationClient>(client =>
@@ -57,7 +57,7 @@ builder.Services.AddHttpClient<IMeterAuthorizationClient, IamMeterAuthorizationC
 
 // 5. Inyección de Dependencias (Puertos y Adaptadores)
 builder.Services.AddScoped<ITelemetryGrpcClient, TelemetryGrpcClient>();
-builder.Services.AddScoped<IBillingGrpcClient, BillingGrpcClient>();
+builder.Services.AddScoped<IPaymentsGrpcClient, PaymentsGrpcClient>();
 builder.Services.AddScoped<IMonitoringRepository, MonitoringRepository>();
 builder.Services.AddScoped<MeterAccessGuard>();
 builder.Services.AddScoped<ConsumptionAggregationService>();
@@ -171,7 +171,7 @@ app.MapGet("/ready", async (MonitoringDbContext database, CancellationToken canc
 app.Run();
 
 // Permite usar las mismas variables de entorno que los demás servicios
-// (JWT_SECRET, INTERNAL_SERVICE_TOKEN, IAM_BASE_URL, TELEMETRY_GRPC_URL, BILLING_GRPC_URL).
+// (JWT_SECRET, INTERNAL_SERVICE_TOKEN, IAM_BASE_URL, TELEMETRY_GRPC_URL, PAYMENTS_GRPC_URL).
 // Las cadenas de conexión usan las variables estándar de .NET:
 // ConnectionStrings__DefaultConnection y ConnectionStrings__RedisConnection.
 internal static class EnvironmentAliases
@@ -182,7 +182,7 @@ internal static class EnvironmentAliases
         ["INTERNAL_SERVICE_TOKEN"] = "Integration:InternalServiceToken",
         ["IAM_BASE_URL"] = "Integration:IamBaseUrl",
         ["TELEMETRY_GRPC_URL"] = "GrpcServers:Telemetry",
-        ["BILLING_GRPC_URL"] = "GrpcServers:Billing",
+        ["PAYMENTS_GRPC_URL"] = "GrpcServers:Payments",
     };
 
     public static IEnumerable<KeyValuePair<string, string?>> From(IConfiguration configuration) =>

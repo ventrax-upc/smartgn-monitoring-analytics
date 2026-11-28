@@ -52,7 +52,7 @@ public sealed class FakeTelemetry : ITelemetryGrpcClient
     }
 }
 
-public sealed class FakeBilling : IBillingGrpcClient
+public sealed class FakeBilling : IPaymentsGrpcClient
 {
     public Guid LastAccount { get; private set; }
     public bool IsPro { get; set; } = true;
