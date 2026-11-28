@@ -9,7 +9,7 @@ The service follows a Domain, Application, Infrastructure and REST interface str
 - Infrastructure implements PostgreSQL persistence, Redis caching, IAM authorization and gRPC clients.
 - Interfaces/Rest exposes the public HTTP controller.
 
-IAM authorizes each meter over HTTP. Telemetry provides readings and Billing provides Pro entitlement through private gRPC contracts. Redis uses Cache-Aside for consumption and report queries. Authorization and entitlement checks happen before cache reads; if Redis is unavailable, the service computes from Telemetry.
+IAM authorizes each meter over HTTP. Telemetry provides readings and Payments provides Pro entitlement through private gRPC contracts. Redis uses Cache-Aside for consumption and report queries. Authorization and entitlement checks happen before cache reads; if Redis is unavailable, the service computes from Telemetry.
 
 ## Request flow
 

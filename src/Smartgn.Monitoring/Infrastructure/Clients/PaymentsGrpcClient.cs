@@ -1,6 +1,6 @@
 using Com.Ventrax.Monitoring.Application.Exceptions;
 using Com.Ventrax.Monitoring.Application.Interfaces;
-using Com.Ventrax.Monitoring.Infrastructure.Clients.Billing;
+using Com.Ventrax.Monitoring.Infrastructure.Clients.Payments;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 
@@ -8,14 +8,14 @@ namespace Com.Ventrax.Monitoring.Infrastructure.Clients;
 
 // Billing Entitlement gRPC Client: ¿la cuenta tiene Pro vigente?
 // Si Billing no responde se lanza DependencyUnavailableException (503): nunca se asume Free ni Pro.
-public class BillingGrpcClient : IBillingGrpcClient
+public class PaymentsGrpcClient : IPaymentsGrpcClient
 {
     private const string Dependency = "Payments & Billing";
 
     private readonly SubscriptionEntitlementService.SubscriptionEntitlementServiceClient _client;
     private readonly IntegrationOptions _integration;
 
-    public BillingGrpcClient(
+    public PaymentsGrpcClient(
         SubscriptionEntitlementService.SubscriptionEntitlementServiceClient client,
         IOptions<IntegrationOptions> integration)
     {

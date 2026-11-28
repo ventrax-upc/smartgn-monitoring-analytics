@@ -1,9 +1,9 @@
 syntax = "proto3";
 
 // Contrato gRPC privado implementado por Payments & Billing y consumido por Monitoring & Analytics.
-option csharp_namespace = "Com.Ventrax.Monitoring.Infrastructure.Clients.Billing";
+option csharp_namespace = "Com.Ventrax.Monitoring.Infrastructure.Clients.Payments";
 
-package smartgn.billing.v1;
+package smartgn.payments.v1;
 
 service SubscriptionEntitlementService {
   // ¿La cuenta principal tiene cobertura Pro vigente en este instante?

@@ -14,7 +14,7 @@ public class ReportService
 
     private readonly IMonitoringRepository _repository;
     private readonly ITelemetryGrpcClient _telemetryClient;
-    private readonly IBillingGrpcClient _billingClient;
+    private readonly IPaymentsGrpcClient _billingClient;
     private readonly MeterAccessGuard _guard;
     private readonly ConsumptionAggregationService _aggregation;
     private readonly IAnalyticsCache _cache;
@@ -25,7 +25,7 @@ public class ReportService
     public ReportService(
         IMonitoringRepository repository,
         ITelemetryGrpcClient telemetryClient,
-        IBillingGrpcClient billingClient,
+        IPaymentsGrpcClient billingClient,
         MeterAccessGuard guard,
         ConsumptionAggregationService aggregation,
         IAnalyticsCache cache,
