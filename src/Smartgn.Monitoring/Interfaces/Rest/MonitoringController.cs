@@ -65,12 +65,12 @@ public class MonitoringController : ControllerBase
     [HttpGet("reports")]
     [SwaggerOperation(
         Summary = "Generate consolidated consumption report (Pro)",
-        Description = "Requires USE_REPORTS on every meter and an active Pro subscription confirmed by Billing over gRPC. The report is stored in PostgreSQL and cached in Redis (header X-Cache).")]
+        Description = "Requires USE_REPORTS on every meter and an active Pro subscription confirmed by Payments over gRPC. The report is stored in PostgreSQL and cached in Redis (header X-Cache).")]
     [SwaggerResponse(200, "Report generated", typeof(ConsumptionReportDto))]
     [SwaggerResponse(400, "Invalid meters or period")]
     [SwaggerResponse(401, "Missing or invalid IAM token")]
     [SwaggerResponse(403, "No grant on a meter or Pro subscription required")]
-    [SwaggerResponse(503, "IAM, Billing or Telemetry temporarily unavailable")]
+    [SwaggerResponse(503, "IAM, Payments or Telemetry temporarily unavailable")]
     public Task<IActionResult> GenerateReport(
         [FromQuery, SwaggerParameter("Meter identifiers (max 100)", Required = true)] List<Guid> meterIds,
         [FromQuery, SwaggerParameter("Period start (ISO 8601)", Required = true)] DateTimeOffset from,

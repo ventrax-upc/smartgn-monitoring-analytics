@@ -6,8 +6,8 @@ using Microsoft.Extensions.Options;
 
 namespace Com.Ventrax.Monitoring.Infrastructure.Clients;
 
-// Billing Entitlement gRPC Client: ¿la cuenta tiene Pro vigente?
-// Si Billing no responde se lanza DependencyUnavailableException (503): nunca se asume Free ni Pro.
+// Payments Entitlement gRPC Client: ¿la cuenta tiene Pro vigente?
+// Si Payments no responde se lanza DependencyUnavailableException (503): nunca se asume Free ni Pro.
 public class PaymentsGrpcClient : IPaymentsGrpcClient
 {
     private const string Dependency = "Payments & Billing";

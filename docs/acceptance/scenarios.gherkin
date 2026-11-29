@@ -1,4 +1,3 @@
-# Source: Ventrax AV4 report. Acceptance specification; execution is verified separately.
 Feature: Consumption monitoring and Pro reports
 
   Scenario: Return consumption for an authorized meter
@@ -12,7 +11,10 @@ Feature: Consumption monitoring and Pro reports
     When the user requests a consolidated report
     Then the service returns a forbidden response
 
-  Scenario: Reuse a cached report
-    Given a Pro report has already been generated for the same account and period
+  Scenario: Reuse an authorized cached report
+    Given a Pro report has already been generated for the same account, meters and period
+    And the user has valid permissions for the requested meters and reporting function
+    And the account has an active Pro entitlement
     When the user submits the same query
-    Then the service may return the report from Redis without storing a duplicate
+    Then the service verifies the current authorization for each requested meter and the reporting function and checks the active Pro entitlement before looking up the report in Redis
+    And may return the corresponding report from Redis without storing a duplicate

@@ -1,4 +1,5 @@
 using Com.Ventrax.Monitoring.Application.Exceptions;
+using Com.Ventrax.Monitoring.Application.Interfaces;
 using Com.Ventrax.Monitoring.Application.Services;
 using Xunit;
 
@@ -9,8 +10,46 @@ public class ReportServiceTests
     private static readonly Guid Account = Guid.NewGuid();
     private static readonly Guid MeterA = Guid.NewGuid();
     private static readonly Guid MeterB = Guid.NewGuid();
-    private static readonly DateTimeOffset From = new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset To = new(2026, 10, 31, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset From = new(2026, 10, 12, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset To = new(2026, 11, 5, 0, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void ReportRetention_StartsAtUtcMidnight()
+    {
+        var now = new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.FromHours(-5));
+        var boundary = new DateTimeOffset(2025, 11, 10, 0, 0, 0, TimeSpan.Zero);
+        AnalyticsQueryRules.ValidateReportPeriod(boundary, now, now);
+        Assert.Throws<ArgumentException>(() => AnalyticsQueryRules.ValidateReportPeriod(boundary.AddTicks(-1), now, now));
+    }
+
+    [Fact]
+    public async Task ArchivedReport_UsesSummaryWithoutRequestingDetailedReadings()
+    {
+        var host = new TestHost();
+        var archivedFrom = From.AddMonths(-4);
+        var archivedTo = To.AddMonths(-4);
+        host.Telemetry.History = new(archivedFrom, [new(MeterA, 12m, true)]);
+
+        var result = await host.Reports().GenerateReportAsync(Account, [MeterA], archivedFrom, archivedTo);
+
+        Assert.Equal(12m, Assert.Single(result.Value.MeterRows).VolumeM3);
+        Assert.Equal(1, host.Telemetry.HistoryCalls);
+        Assert.Equal(0, host.Telemetry.BatchCalls);
+    }
+
+    [Fact]
+    public async Task IncompleteArchive_DoesNotProduceOrCacheAnUnderstatedReport()
+    {
+        var host = new TestHost();
+        var archivedFrom = From.AddMonths(-4);
+        var archivedTo = To.AddMonths(-4);
+        host.Telemetry.History = new ConsumptionHistoryDto(archivedFrom, [new(MeterA, 5m, false)]);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            host.Reports().GenerateReportAsync(Account, [MeterA], archivedFrom, archivedTo));
+        Assert.Empty(host.Repository.Saved);
+        Assert.Equal(0, host.Telemetry.BatchCalls);
+    }
 
     [Fact]
     public async Task Report_UsesCumulativeDifference_AndIsPersisted()
@@ -38,7 +77,7 @@ public class ReportServiceTests
 
         await host.Reports().GenerateReportAsync(Account, [MeterA], From, To);
 
-        Assert.Equal(principal, host.Billing.LastAccount);
+        Assert.Equal(principal, host.Payments.LastAccount);
         Assert.Equal(principal, host.Telemetry.LastAccount);
         Assert.Contains(host.Authorization.Checks, check => check.Account == Account && check.Function == MeterFunctions.UseReports);
     }
@@ -79,7 +118,7 @@ public class ReportServiceTests
         var service = host.Reports();
         await service.GenerateReportAsync(Account, [MeterA], From, To);
 
-        host.Billing.IsPro = false; // venció la suscripción
+        host.Payments.IsPro = false; // venció la suscripción
 
         await Assert.ThrowsAsync<ProSubscriptionRequiredException>(() =>
             service.GenerateReportAsync(Account, [MeterA], From, To));
@@ -89,7 +128,7 @@ public class ReportServiceTests
     public async Task BillingUnavailable_IsNotTreatedAsFree_Or_Pro()
     {
         var host = new TestHost();
-        host.Billing.Unavailable = true;
+        host.Payments.Unavailable = true;
 
         await Assert.ThrowsAsync<DependencyUnavailableException>(() =>
             host.Reports().GenerateReportAsync(Account, [MeterA], From, To));

@@ -22,6 +22,10 @@ public interface ITelemetryGrpcClient
     // Última lectura de cada medidor
     Task<IReadOnlyList<TelemetryReadingDto>> GetLatestReadingsAsync(
         Guid accountId, IReadOnlyCollection<Guid> meterIds, CancellationToken ct = default);
+
+    Task<ConsumptionHistoryDto> GetConsumptionHistoryAsync(
+        Guid accountId, IReadOnlyCollection<Guid> meterIds, DateTimeOffset from, DateTimeOffset to,
+        CancellationToken ct = default);
 }
 
 // Puerto para conectarse al microservicio Payments & Billing vía gRPC
@@ -54,3 +58,8 @@ public record TelemetryReadingDto(
     bool? GasDetected,
     bool? ValveOpen,
     bool Delayed);
+
+public sealed record ConsumptionHistoryDto(
+    DateTimeOffset AvailableFrom, IReadOnlyList<MeterHistoryDto> Meters);
+
+public sealed record MeterHistoryDto(Guid MeterId, decimal VolumeM3, bool Complete);

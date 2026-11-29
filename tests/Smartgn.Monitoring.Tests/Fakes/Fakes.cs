@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace Com.Ventrax.Monitoring.Tests;
 
-// Dobles de prueba en memoria (sin Redis, PostgreSQL, IAM, Billing ni Telemetry reales)
+// Dobles de prueba en memoria (sin Redis, PostgreSQL, IAM, Payments ni Telemetry reales)
 
 public sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
@@ -23,6 +23,17 @@ public sealed class FakeTelemetry : ITelemetryGrpcClient
     public Guid LastAccount { get; private set; }
     public int BatchCalls { get; private set; }
     public int LatestCalls { get; private set; }
+    public ConsumptionHistoryDto? History { get; set; }
+    public int HistoryCalls { get; private set; }
+
+    public Task<ConsumptionHistoryDto> GetConsumptionHistoryAsync(
+        Guid accountId, IReadOnlyCollection<Guid> meterIds, DateTimeOffset from, DateTimeOffset to,
+        CancellationToken ct = default)
+    {
+        LastAccount = accountId;
+        HistoryCalls++;
+        return Task.FromResult(History ?? new ConsumptionHistoryDto(to, []));
+    }
 
     public void AddCumulative(Guid meterId, DateTimeOffset at, decimal totalM3, bool delayed = false) =>
         Readings.Add(new TelemetryReadingDto(meterId, at, totalM3, 2.1, false, true, delayed));
@@ -52,7 +63,7 @@ public sealed class FakeTelemetry : ITelemetryGrpcClient
     }
 }
 
-public sealed class FakeBilling : IPaymentsGrpcClient
+public sealed class FakePayments : IPaymentsGrpcClient
 {
     public Guid LastAccount { get; private set; }
     public bool IsPro { get; set; } = true;
@@ -62,7 +73,7 @@ public sealed class FakeBilling : IPaymentsGrpcClient
     {
         LastAccount = accountId;
         return Unavailable
-            ? throw new DependencyUnavailableException("Payments & Billing")
+            ? throw new DependencyUnavailableException("Payments & Payments")
             : Task.FromResult(IsPro);
     }
 }
@@ -124,7 +135,7 @@ public sealed class TestHost
     public static readonly DateTimeOffset Now = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
 
     public FakeTelemetry Telemetry { get; } = new();
-    public FakeBilling Billing { get; } = new();
+    public FakePayments Payments { get; } = new();
     public FakeAuthorization Authorization { get; } = new();
     public FakeRepository Repository { get; } = new();
     public CacheMetrics Metrics { get; } = new();
@@ -152,7 +163,7 @@ public sealed class TestHost
     public ReportService Reports() => new(
         Repository,
         Telemetry,
-        Billing,
+        Payments,
         new MeterAccessGuard(Authorization),
         Aggregation(),
         AnalyticsCache(),

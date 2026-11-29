@@ -1,3 +1,4 @@
+using System.Globalization;
 using Com.Ventrax.Monitoring.Application.Exceptions;
 using Com.Ventrax.Monitoring.Application.Interfaces;
 using Com.Ventrax.Monitoring.Infrastructure.Clients.Telemetry;
@@ -84,6 +85,39 @@ public class TelemetryGrpcClient : ITelemetryGrpcClient
 
         var response = await CallAsync(() => _client.GetLatestReadingsAsync(request, Options(ct)).ResponseAsync, ct);
         return response.Readings.Select(Map).OfType<TelemetryReadingDto>().ToList();
+    }
+
+    public async Task<ConsumptionHistoryDto> GetConsumptionHistoryAsync(
+        Guid accountId, IReadOnlyCollection<Guid> meterIds, DateTimeOffset from, DateTimeOffset to,
+        CancellationToken ct = default)
+    {
+        var request = new ConsumptionHistoryRequest
+        {
+            AccountId = accountId.ToString(),
+            FromUnixMs = from.ToUnixTimeMilliseconds(),
+            ToUnixMs = to.ToUnixTimeMilliseconds(),
+        };
+        request.SupplyPointIds.AddRange(meterIds.Select(id => id.ToString()));
+        var response = await CallAsync(
+            () => _client.GetConsumptionHistoryAsync(request, Options(ct)).ResponseAsync, ct);
+        var result = new List<MeterHistoryDto>();
+        var received = new HashSet<Guid>();
+        foreach (var meter in response.Meters)
+        {
+            if (!Guid.TryParse(meter.SupplyPointId, out var id) || !meterIds.Contains(id) || !received.Add(id)
+                || !decimal.TryParse(meter.VolumeM3, NumberStyles.Number, CultureInfo.InvariantCulture, out var volume)
+                || volume < 0)
+            {
+                throw new DependencyUnavailableException(Dependency);
+            }
+            result.Add(new MeterHistoryDto(id, volume, meter.Complete));
+        }
+
+        if (response.AvailableFromUnixMs <= 0 || response.AvailableFromUnixMs > 253402300799999)
+        {
+            throw new DependencyUnavailableException(Dependency);
+        }
+        return new ConsumptionHistoryDto(DateTimeOffset.FromUnixTimeMilliseconds(response.AvailableFromUnixMs), result);
     }
 
     private CallOptions Options(CancellationToken ct)
