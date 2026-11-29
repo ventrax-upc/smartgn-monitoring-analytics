@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "SmartGN - Monitoring & Analytics",
-    "description": "Live consumption metrics, consumption history, multi-meter analytics, simple expense estimates and Pro reports. Owns an independent PostgreSQL database, caches aggregates in Redis (Cache-Aside) and queries Telemetry and Billing over private gRPC.",
+    "description": "Live consumption metrics, consumption history, multi-meter analytics, simple expense estimates and Pro reports. Owns an independent PostgreSQL database, caches aggregates in Redis (Cache-Aside) and queries Telemetry and Payments over private gRPC.",
     "license": {
       "name": "MIT"
     },
@@ -132,7 +132,7 @@
           "Analytics"
         ],
         "summary": "Generate consolidated consumption report (Pro)",
-        "description": "Requires USE_REPORTS on every meter and an active Pro subscription confirmed by Billing over gRPC. The report is stored in PostgreSQL and cached in Redis (header X-Cache).",
+        "description": "Requires USE_REPORTS on every meter and an active Pro subscription confirmed by Payments over gRPC. The report is stored in PostgreSQL and cached in Redis (header X-Cache).",
         "parameters": [
           {
             "name": "meterIds",
@@ -189,7 +189,7 @@
             "description": "No grant on a meter or Pro subscription required"
           },
           "503": {
-            "description": "IAM, Billing or Telemetry temporarily unavailable"
+            "description": "IAM, Payments or Telemetry temporarily unavailable"
           }
         },
         "security": [

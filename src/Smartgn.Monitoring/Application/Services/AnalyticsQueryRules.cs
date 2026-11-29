@@ -34,6 +34,26 @@ public static class AnalyticsQueryRules
 
     public static void ValidatePeriod(DateTimeOffset from, DateTimeOffset to, DateTimeOffset now)
     {
+        ValidatePeriodBounds(from, to, now);
+
+        if (to - from > MaxPeriod)
+        {
+            throw new ArgumentException($"The period cannot exceed {MaxPeriod.TotalDays} days.");
+        }
+    }
+
+    public static void ValidateReportPeriod(DateTimeOffset from, DateTimeOffset to, DateTimeOffset now)
+    {
+        ValidatePeriodBounds(from, to, now);
+        var oldest = new DateTimeOffset(now.UtcDateTime.AddMonths(-12).Date, TimeSpan.Zero);
+        if (from < oldest)
+        {
+            throw new ArgumentException("Report dates must be within the last 12 calendar months (UTC).");
+        }
+    }
+
+    private static void ValidatePeriodBounds(DateTimeOffset from, DateTimeOffset to, DateTimeOffset now)
+    {
         if (from >= to)
         {
             throw new ArgumentException("'from' must be earlier than 'to'.");
@@ -44,10 +64,6 @@ public static class AnalyticsQueryRules
             throw new ArgumentException("'to' cannot be in the future.");
         }
 
-        if (to - from > MaxPeriod)
-        {
-            throw new ArgumentException($"The period cannot exceed {MaxPeriod.TotalDays} days.");
-        }
     }
 
     // Por defecto: desde el inicio del mes actual (UTC) hasta ahora

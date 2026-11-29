@@ -6,7 +6,14 @@ Public REST endpoints are intended to be exposed through the API Gateway. The ac
 | --- | --- | --- | --- |
 | GET /api/v1/analytics/live?meterId={id} | Latest volume, pressure, gas, valve and freshness (current, delayed, no_data) | VIEW_CONSUMPTION | No |
 | GET /api/v1/analytics/consumption?meterIds={ids}&from=&to= | Per-meter consumption, expense estimate and monthly estimate; defaults to the current month | VIEW_CONSUMPTION for recent periods or VIEW_HISTORY for history | Yes |
-| GET /api/v1/analytics/reports?meterIds={ids}&from=&to= | Consolidated report stored in PostgreSQL | USE_REPORTS and Pro entitlement | Yes |
+| GET /api/v1/analytics/reports?meterIds={ids}&from=&to= | Consolidated report for a covered period within the last 12 calendar months (UTC) | USE_REPORTS and Pro entitlement | Yes |
+
+Reports use the requesting account's current permissions and the principal's
+active Pro entitlement before reading the cache. Telemetry supplies hourly
+and daily consumption totals scoped to the correct association versions.
+For dates outside the detail window, use UTC-hour boundaries. A request for
+incomplete archived coverage returns HTTP 400. The service persists generated
+reports in PostgreSQL.
 | GET /health | Service liveness response UP | Anonymous | No |
 
 Requests accept at most 100 meters and a period of at most 31 days. Errors use ProblemDetails: 400 for invalid input, 401 for an invalid token, 403 for missing meter permission or Pro entitlement, and 503 when IAM, Payments or Telemetry is unavailable.

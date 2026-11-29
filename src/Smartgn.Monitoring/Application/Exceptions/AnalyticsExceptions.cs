@@ -11,7 +11,7 @@ public class MeterAccessDeniedException(Guid meterId, string function)
 public class ProSubscriptionRequiredException()
     : Exception("An active Pro subscription is required for this feature.");
 
-// 503: una dependencia (IAM, Billing, Telemetry) no respondió.
+// 503: una dependencia (IAM, Payments, Telemetry) no respondió.
 // Nunca se interpreta como "Free" ni como "sin permiso".
 public class DependencyUnavailableException(string dependency, Exception? inner = null)
     : Exception($"{dependency} is temporarily unavailable.", inner)

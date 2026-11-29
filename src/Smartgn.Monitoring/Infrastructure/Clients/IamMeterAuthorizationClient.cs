@@ -26,7 +26,7 @@ public class IamMeterAuthorizationClient : IMeterAuthorizationClient
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, "/internal/v1/authorizations/check")
         {
-            // requiresPro=false: el beneficio Pro lo comprueba Monitoring con Billing por gRPC
+            // requiresPro=false: el beneficio Pro lo comprueba Monitoring con Payments por gRPC
             Content = JsonContent.Create(new CheckRequest(accountId, meterId, function, RequiresPro: false)),
         };
         if (!string.IsNullOrEmpty(_integration.InternalServiceToken))

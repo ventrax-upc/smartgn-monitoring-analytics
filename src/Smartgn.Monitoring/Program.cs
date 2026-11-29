@@ -38,7 +38,7 @@ builder.Services.Configure<IntegrationOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<TelemetryMetricsOptions>(builder.Configuration.GetSection(TelemetryMetricsOptions.SectionName));
 var integration = builder.Configuration.GetSection(IntegrationOptions.SectionName).Get<IntegrationOptions>() ?? new IntegrationOptions();
 
-// 4. Clientes gRPC (Telemetry y Billing) y HTTP interno (IAM)
+// 4. Clientes gRPC (Telemetry y Payments) y HTTP interno (IAM)
 builder.Services.AddGrpcClient<TelemetryQueryService.TelemetryQueryServiceClient>(o =>
 {
     o.Address = new Uri(builder.Configuration["GrpcServers:Telemetry"] ?? "http://localhost:9084");
@@ -80,7 +80,7 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "SmartGN - Monitoring & Analytics",
         Version = "v1",
-        Description = "Live consumption metrics, consumption history, multi-meter analytics, simple expense estimates and Pro reports. Owns an independent PostgreSQL database, caches aggregates in Redis (Cache-Aside) and queries Telemetry and Billing over private gRPC.",
+        Description = "Live consumption metrics, consumption history, multi-meter analytics, simple expense estimates and Pro reports. Owns an independent PostgreSQL database, caches aggregates in Redis (Cache-Aside) and queries Telemetry and Payments over private gRPC.",
         License = new OpenApiLicense { Name = "MIT" }
     });
 
