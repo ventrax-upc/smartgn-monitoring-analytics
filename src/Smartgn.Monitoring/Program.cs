@@ -100,7 +100,7 @@ builder.Services.AddSwaggerGen(c =>
 
     c.TagActionsBy(api => new[] { api.GroupName ?? "Analytics" });
     c.DocumentFilter<MonitoringTagsDocumentFilter>();
-    c.OperationFilter<BearerAuthOperationFilter>();
+    c.DocumentFilter<BearerAuthDocumentFilter>();
     c.EnableAnnotations();
 });
 

@@ -31,7 +31,7 @@ public class MonitoringController : ControllerBase
     [HttpGet("live")]
     [SwaggerOperation(
         Summary = "Latest reading of an authorized meter",
-        Description = "Returns the most recent reading (volume, pressure, gas presence, valve state) and its freshness. Requires VIEW_CONSUMPTION on the meter. Not cached.")]
+        Description = "Returns the most recent reading (volume, pressure, flow in m³/h, gas presence, valve state) and its freshness. Requires VIEW_CONSUMPTION on the meter. Not cached.")]
     [SwaggerResponse(200, "Latest reading", typeof(LiveReadingDto))]
     [SwaggerResponse(400, "Invalid meterId")]
     [SwaggerResponse(401, "Missing or invalid IAM token")]
@@ -41,6 +41,19 @@ public class MonitoringController : ControllerBase
         [FromQuery, SwaggerParameter("Meter identifier", Required = true)] Guid meterId,
         CancellationToken ct) =>
         Execute(async account => Ok(await _consumption.GetLiveAsync(account, meterId, ct)));
+
+    [HttpGet("live/overview")]
+    [SwaggerOperation(Summary = "Latest readings for authorized meters", Description = "Returns the latest reading or an explicit no-data entry for each requested meter. Requires VIEW_CONSUMPTION on every meter. Not cached.")]
+    [SwaggerResponse(200, "Latest reading per meter", typeof(LiveReadingDto[]))]
+    [SwaggerResponse(400, "Invalid meterIds")]
+    [SwaggerResponse(401, "Missing or invalid IAM token")]
+    [SwaggerResponse(403, "No current grant on one of the meters")]
+    [SwaggerResponse(503, "IAM or Telemetry temporarily unavailable")]
+    public Task<IActionResult> GetLiveOverview(
+        [FromQuery, SwaggerParameter("Meter identifiers (max 100)", Required = true)] List<Guid> meterIds,
+        [FromQuery, SwaggerParameter("Include up to eight flow samples from the last minute")] bool includeRecentFlow,
+        CancellationToken ct) =>
+        Execute(async account => Ok(await _consumption.GetLiveOverviewAsync(account, meterIds, ct, includeRecentFlow)));
 
     [HttpGet("consumption")]
     [SwaggerOperation(

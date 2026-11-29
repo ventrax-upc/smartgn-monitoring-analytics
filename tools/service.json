@@ -13,7 +13,16 @@
       "path": "/api/v1/analytics/live",
       "tag": "Analytics",
       "summary": "Latest reading of an authorized meter",
-      "description": "Returns the most recent reading (volume, pressure, gas presence, valve state) and its freshness. Requires VIEW_CONSUMPTION on the meter. Not cached.",
+      "description": "Returns the most recent reading (volume, pressure, flow in m³/h, gas presence, valve state) and its freshness. Requires VIEW_CONSUMPTION on the meter. Not cached.",
+      "success": 200,
+      "security": "bearerAuth"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analytics/live/overview",
+      "tag": "Analytics",
+      "summary": "Latest readings for authorized meters",
+      "description": "Returns the latest reading or an explicit no-data entry for each requested meter. Requires VIEW_CONSUMPTION on every meter. Not cached.",
       "success": 200,
       "security": "bearerAuth"
     },

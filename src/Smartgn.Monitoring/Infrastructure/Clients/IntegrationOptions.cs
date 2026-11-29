@@ -22,6 +22,7 @@ public class TelemetryMetricsOptions
     public const string SectionName = "TelemetryMetrics";
 
     public string TotalVolumeM3 { get; set; } = "totalVolumeM3";
+    public string FlowM3PerHour { get; set; } = "flowM3PerHour";
     public string PressureKpa { get; set; } = "pressureKpa";
     public string GasDetected { get; set; } = "gasDetected";
     public string ValveOpen { get; set; } = "valveOpen";

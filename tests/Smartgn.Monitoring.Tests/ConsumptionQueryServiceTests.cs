@@ -69,6 +69,34 @@ public class ConsumptionQueryServiceTests
     }
 
     [Fact]
+    public async Task LiveOverview_ReportsAgedAndMissingReadingsInRequestedOrder()
+    {
+        var host = new TestHost();
+        var old = TestHost.Now.AddMinutes(-1);
+        host.Telemetry.Readings.Add(new(MeterA, old, 100m, 2.1, false, true, false, 1.75, old));
+
+        var readings = await host.Queries().GetLiveOverviewAsync(Account, [MeterB, MeterA, MeterB]);
+
+        Assert.Equal(new[] { MeterB, MeterA }, readings.Select(reading => reading.MeterId));
+        Assert.Equal("no_data", readings[0].Freshness);
+        Assert.Null(readings[0].FlowM3PerHour);
+        Assert.Equal("delayed", readings[1].Freshness);
+        Assert.Equal(1.75, readings[1].FlowM3PerHour);
+        Assert.False(readings[1].DeviceConnected);
+        Assert.Equal(1, host.Telemetry.LatestCalls);
+    }
+
+    [Fact]
+    public async Task LiveOverview_MixedGrantDoesNotQueryTelemetry()
+    {
+        var host = new TestHost();
+        host.Authorization.Denied.Add(MeterB);
+        await Assert.ThrowsAsync<MeterAccessDeniedException>(
+            () => host.Queries().GetLiveOverviewAsync(Account, [MeterA, MeterB]));
+        Assert.Equal(0, host.Telemetry.LatestCalls);
+    }
+
+    [Fact]
     public async Task Live_MeterWithoutGrant_IsDenied_AndTelemetryIsNotQueried()
     {
         var host = new TestHost();
@@ -100,6 +128,9 @@ public class ConsumptionQueryServiceTests
         Assert.Equal(77.50m, a.MonthlyEstimateCost);
         Assert.Equal(4m, b.VolumeM3);
         Assert.Equal(14m, result.Value.TotalVolumeM3);
+        Assert.Collection(result.Value.DailyConsumption,
+            point => { Assert.Equal(new DateOnly(2026, 10, 6), point.Date); Assert.Equal(6m, point.VolumeM3); },
+            point => { Assert.Equal(new DateOnly(2026, 10, 10), point.Date); Assert.Equal(8m, point.VolumeM3); });
         Assert.Equal(35.00m, result.Value.TotalEstimatedCost);
         Assert.Equal("PEN", result.Value.Currency);
     }
