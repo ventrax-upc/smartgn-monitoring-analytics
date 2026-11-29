@@ -34,6 +34,29 @@ public class ConsumptionAggregationService
             .ToList();
     }
 
+    public static IReadOnlyList<DailyConsumptionDto> DailyConsumption(
+        IReadOnlyCollection<Guid> meterIds, IReadOnlyList<TelemetryReadingDto> readings)
+    {
+        var authorized = meterIds.ToHashSet();
+        var totals = new SortedDictionary<DateOnly, decimal>();
+        foreach (var meter in readings.Where(r => r.TotalVolumeM3.HasValue && authorized.Contains(r.MeterId))
+                     .GroupBy(reading => reading.MeterId))
+        {
+            decimal? previous = null;
+            foreach (var reading in meter.OrderBy(reading => reading.MeasuredAt))
+            {
+                var current = reading.TotalVolumeM3!.Value;
+                if (previous is { } baseline)
+                {
+                    var day = DateOnly.FromDateTime(reading.MeasuredAt.UtcDateTime);
+                    totals[day] = totals.GetValueOrDefault(day) + Math.Max(0m, current - baseline);
+                }
+                previous = current;
+            }
+        }
+        return totals.Select(entry => new DailyConsumptionDto(entry.Key, entry.Value)).ToArray();
+    }
+
     private MeterConsumptionDto ForMeter(
         Guid meterId, List<TelemetryReadingDto> ordered, DateTimeOffset from, DateTimeOffset to)
     {

@@ -57,7 +57,7 @@ public record TelemetryReadingDto(
     double? PressureKpa,
     bool? GasDetected,
     bool? ValveOpen,
-    bool Delayed);
+    bool Delayed, double? FlowM3PerHour = null, DateTimeOffset? ReceivedAt = null);
 
 public sealed record ConsumptionHistoryDto(
     DateTimeOffset AvailableFrom, IReadOnlyList<MeterHistoryDto> Meters);

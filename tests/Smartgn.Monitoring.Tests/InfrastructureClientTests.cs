@@ -70,10 +70,12 @@ public class TelemetryGrpcClientTests
             SupplyPointId = meter.ToString(),
             EventId = Guid.NewGuid().ToString(),
             MeasuredAtUnixMs = at.ToUnixTimeMilliseconds(),
+            ReceivedAtUnixMs = at.AddSeconds(1).ToUnixTimeMilliseconds(),
             Freshness = freshness,
         };
         reading.Metrics["totalVolumeM3"] = total;
         reading.Metrics["pressureKpa"] = 2.3;
+        reading.Metrics["flowM3PerHour"] = 0;
         reading.Metrics["gasDetected"] = 1;
         reading.Metrics["valveOpen"] = 0;
         return reading;
@@ -95,6 +97,8 @@ public class TelemetryGrpcClientTests
         var reading = Assert.Single(readings);
         Assert.Equal(10.5m, reading.TotalVolumeM3);
         Assert.Equal(2.3, reading.PressureKpa);
+        Assert.Equal(0d, reading.FlowM3PerHour);
+        Assert.Equal(From.AddHours(1).AddSeconds(1), reading.ReceivedAt);
         Assert.True(reading.GasDetected);
         Assert.False(reading.ValveOpen);
         Assert.True(reading.Delayed);

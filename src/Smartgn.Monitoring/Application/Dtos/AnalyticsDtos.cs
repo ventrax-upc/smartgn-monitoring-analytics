@@ -8,7 +8,9 @@ public record LiveReadingDto(
     double? PressureKpa,
     bool? GasDetected,
     bool? ValveOpen,
-    string Freshness); // current | delayed | no_data
+    string Freshness, double? FlowM3PerHour = null, bool? DeviceConnected = null, IReadOnlyList<FlowSampleDto>? RecentFlow = null);
+
+public record FlowSampleDto(DateTimeOffset MeasuredAt, double FlowM3PerHour); // current | delayed | no_data
 
 // Consumo de un medidor en el periodo (US13, US14, US17)
 public record MeterConsumptionDto(
@@ -32,7 +34,10 @@ public record ConsumptionResponseDto(
     decimal PricePerM3,
     decimal TotalVolumeM3,
     decimal TotalEstimatedCost,
-    List<MeterConsumptionDto> Meters);
+    List<MeterConsumptionDto> Meters,
+    IReadOnlyList<DailyConsumptionDto> DailyConsumption);
+
+public record DailyConsumptionDto(DateOnly Date, decimal VolumeM3);
 
 // Resultado con indicador de caché (para el header X-Cache)
 public record CachedResult<T>(T Value, bool FromCache);

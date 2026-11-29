@@ -7,7 +7,9 @@ namespace Com.Ventrax.Monitoring.Application.Services;
 // Consultas de consumo: lectura en vivo y consumo consolidado de varios medidores.
 public class ConsumptionQueryService
 {
-    private const string ConsumptionCacheKind = "consumption-v2";
+    private const string ConsumptionCacheKind = "consumption-v3";
+    private static readonly TimeSpan LiveStaleness = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan FutureTolerance = TimeSpan.FromSeconds(5);
 
     private readonly MeterAccessGuard _guard;
     private readonly ITelemetryGrpcClient _telemetry;
@@ -32,30 +34,39 @@ public class ConsumptionQueryService
         _clock = clock;
     }
 
-    // GET /api/v1/analytics/live?meterId= — sin caché: debe reflejar la lectura más reciente (≤5 s, US12)
-    public async Task<LiveReadingDto> GetLiveAsync(Guid accountId, Guid meterId, CancellationToken ct = default)
+    public async Task<LiveReadingDto> GetLiveAsync(Guid accountId, Guid meterId, CancellationToken ct = default) =>
+        (await GetLiveOverviewAsync(accountId, [meterId], ct))[0];
+
+    public async Task<IReadOnlyList<LiveReadingDto>> GetLiveOverviewAsync(
+        Guid accountId, IEnumerable<Guid> meterIds, CancellationToken ct = default, bool includeRecentFlow = false)
     {
-        var meters = AnalyticsQueryRules.ValidateMeters([meterId]);
+        var meters = AnalyticsQueryRules.ValidateMeters(meterIds);
         var principalId = await _guard.ResolveAuthorizedPrincipalAsync(accountId, meters, MeterFunctions.ViewConsumption, ct);
-
-        var latest = (await _telemetry.GetLatestReadingsAsync(principalId, meters, ct))
-            .Where(r => r.MeterId == meterId)
-            .OrderByDescending(r => r.MeasuredAt)
-            .FirstOrDefault();
-
-        if (latest is null)
-        {
-            return new LiveReadingDto(meterId, null, null, null, null, null, "no_data");
-        }
-
-        return new LiveReadingDto(
-            meterId,
-            latest.MeasuredAt,
-            latest.TotalVolumeM3,
-            latest.PressureKpa,
-            latest.GasDetected,
-            latest.ValveOpen,
-            latest.Delayed ? "delayed" : "current");
+        var now = _clock.GetUtcNow();
+        var latestReadings = _telemetry.GetLatestReadingsAsync(principalId, meters, ct);
+        var recent = includeRecentFlow
+            ? await _telemetry.GetReadingsBatchAsync(principalId, meters, now.AddMinutes(-1), now, ct)
+            : [];
+        var flowByMeter = recent.Where(reading => !reading.Delayed && reading.FlowM3PerHour.HasValue)
+            .GroupBy(reading => reading.MeterId)
+            .ToDictionary(group => group.Key, group => group.OrderBy(reading => reading.MeasuredAt)
+                .DistinctBy(reading => reading.MeasuredAt)
+                .TakeLast(8)
+                .Select(reading => new FlowSampleDto(reading.MeasuredAt, reading.FlowM3PerHour!.Value))
+                .ToArray());
+        var readings = (await latestReadings)
+            .GroupBy(reading => reading.MeterId)
+            .ToDictionary(group => group.Key, group => group.MaxBy(reading => reading.MeasuredAt)!);
+        return meters.Select(meterId => readings.TryGetValue(meterId, out var latest)
+            ? new LiveReadingDto(meterId, latest.MeasuredAt, latest.TotalVolumeM3, latest.PressureKpa,
+                latest.GasDetected, latest.ValveOpen,
+                latest.Delayed || now - latest.MeasuredAt > LiveStaleness ? "delayed" : "current",
+                latest.FlowM3PerHour,
+                latest.ReceivedAt is { } receivedAt
+                    ? now - receivedAt <= LiveStaleness && receivedAt - now <= FutureTolerance
+                    : null,
+                flowByMeter.GetValueOrDefault(meterId))
+            : new LiveReadingDto(meterId, null, null, null, null, null, "no_data")).ToArray();
     }
 
     // GET /api/v1/analytics/consumption?meterIds=&from=&to= — Cache-Aside
@@ -98,7 +109,8 @@ public class ConsumptionQueryService
             _aggregation.Tariff.PricePerM3,
             rows.Sum(r => r.VolumeM3),
             rows.Sum(r => r.EstimatedCost),
-            rows);
+            rows,
+            ConsumptionAggregationService.DailyConsumption(meters, readings));
 
         await _cache.SetAsync(key, response, CacheTtl.For(periodTo, now, _cacheOptions), ct);
         return new CachedResult<ConsumptionResponseDto>(response, FromCache: false);

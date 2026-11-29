@@ -15,7 +15,7 @@
           "Analytics"
         ],
         "summary": "Latest reading of an authorized meter",
-        "description": "Returns the most recent reading (volume, pressure, gas presence, valve state) and its freshness. Requires VIEW_CONSUMPTION on the meter. Not cached.",
+        "description": "Returns the most recent reading (volume, pressure, flow in m³/h, gas presence, valve state) and its freshness. Requires VIEW_CONSUMPTION on the meter. Not cached.",
         "parameters": [
           {
             "name": "meterId",
@@ -53,7 +53,73 @@
           }
         },
         "security": [
-          {}
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/live/overview": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Latest readings for authorized meters",
+        "description": "Returns the latest reading or an explicit no-data entry for each requested meter. Requires VIEW_CONSUMPTION on every meter. Not cached.",
+        "parameters": [
+          {
+            "name": "meterIds",
+            "in": "query",
+            "description": "Meter identifiers (max 100)",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "includeRecentFlow",
+            "in": "query",
+            "description": "Include up to eight flow samples from the last minute",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest reading per meter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LiveReadingDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid meterIds"
+          },
+          "401": {
+            "description": "Missing or invalid IAM token"
+          },
+          "403": {
+            "description": "No current grant on one of the meters"
+          },
+          "503": {
+            "description": "IAM or Telemetry temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
         ]
       }
     },
@@ -122,7 +188,9 @@
           }
         },
         "security": [
-          {}
+          {
+            "bearerAuth": []
+          }
         ]
       }
     },
@@ -193,7 +261,9 @@
           }
         },
         "security": [
-          {}
+          {
+            "bearerAuth": []
+          }
         ]
       }
     }
@@ -300,6 +370,43 @@
             "items": {
               "$ref": "#/components/schemas/MeterConsumptionDto"
             }
+          },
+          "dailyConsumption": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DailyConsumptionDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DailyConsumptionDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "volumeM3": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FlowSampleDto": {
+        "type": "object",
+        "properties": {
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "flowM3PerHour": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -349,6 +456,28 @@
               "null",
               "string"
             ]
+          },
+          "flowM3PerHour": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "deviceConnected": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "recentFlow": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FlowSampleDto"
+            }
           }
         },
         "additionalProperties": false

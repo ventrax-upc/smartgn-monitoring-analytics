@@ -157,6 +157,7 @@ public class TelemetryGrpcClient : ITelemetryGrpcClient
             return null;
         }
 
+        var flow = Metric(reading, _metrics.FlowM3PerHour);
         return new TelemetryReadingDto(
             meterId,
             DateTimeOffset.FromUnixTimeMilliseconds(reading.MeasuredAtUnixMs),
@@ -164,7 +165,9 @@ public class TelemetryGrpcClient : ITelemetryGrpcClient
             Metric(reading, _metrics.PressureKpa),
             Metric(reading, _metrics.GasDetected) is { } gas ? gas != 0 : null,
             Metric(reading, _metrics.ValveOpen) is { } valve ? valve != 0 : null,
-            Delayed: string.Equals(reading.Freshness, "delayed", StringComparison.OrdinalIgnoreCase));
+            Delayed: string.Equals(reading.Freshness, "delayed", StringComparison.OrdinalIgnoreCase),
+            FlowM3PerHour: flow is { } value && value >= 0 && double.IsFinite(value) ? value : null,
+            ReceivedAt: reading.ReceivedAtUnixMs > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(reading.ReceivedAtUnixMs) : null);
     }
 
     private static double? Metric(Reading reading, string name) =>
